@@ -42,6 +42,11 @@
       "value": "4.16.0",
       "required": false
     },
+    "LINK_UP_ACCEPT_TERMS": {
+      "description": "Set to true to accept updated LibreLink Up terms of use / privacy policy during login. Only set this after reviewing and agreeing to the updated documents",
+      "value": "false",
+      "required": false
+    },
     "NIGHTSCOUT_URL": {
       "description": "Your Nightscout URL",
       "value": "",

@@ -1,0 +1,22 @@
+{
+  "status": 4,
+  "data": {
+    "step": {
+      "type": "verifyEmail",
+      "componentName": "VerifyEmail",
+      "props": {
+        "email": "mail@example.com"
+      }
+    },
+    "user": {
+      "accountType": "pat",
+      "country": "DE",
+      "uiLanguage": "en-GB"
+    },
+    "authTicket": {
+      "token": "step-token-verify",
+      "expires": 1730567336,
+      "duration": 3600000
+    }
+  }
+}
