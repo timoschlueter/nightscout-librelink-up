@@ -108,6 +108,12 @@ interface Notifications
 }
 
 
+interface LoginStep
+{
+    type: string;
+    componentName?: string;
+}
+
 interface LoginData
 {
     user: User;
@@ -118,6 +124,8 @@ interface LoginData
     trustedDeviceToken: string;
     redirect?: boolean;
     region?: string;
+    // Present when status is 4 (an additional step such as accepting the terms of use is required)
+    step?: LoginStep;
 }
 
 export interface LoginResponse

@@ -1,0 +1,24 @@
+{
+  "status": 4,
+  "data": {
+    "step": {
+      "type": "pp",
+      "componentName": "AcceptDocument",
+      "props": {
+        "reaccept": true,
+        "titleKey": "Common.privacyPolicy",
+        "type": "pp"
+      }
+    },
+    "user": {
+      "accountType": "pat",
+      "country": "DE",
+      "uiLanguage": "en-GB"
+    },
+    "authTicket": {
+      "token": "step-token-pp",
+      "expires": 1730567336,
+      "duration": 3600000
+    }
+  }
+}

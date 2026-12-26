@@ -147,6 +147,36 @@ async function main(): Promise<void>
     await uploadToNightScout(glucoseGraphData);
 }
 
+// Login steps that can be accepted with LINK_UP_ACCEPT_TERMS=true (terms of use, privacy policy).
+const ACCEPTABLE_LOGIN_STEPS = ["tou", "pp"];
+// Upper bound on accepted steps in a single login (e.g. terms of use followed by privacy policy).
+const MAX_ACCEPTED_LOGIN_STEPS = 4;
+
+/**
+ * Accepts a pending login step (terms of use or privacy policy) with the short-lived token from the login response.
+ */
+async function acceptLoginStep(stepType: string, stepToken: string): Promise<boolean>
+{
+    const url = "https://" + LIBRE_LINK_UP_URL + "/auth/continue/" + stepType;
+    try
+    {
+        const response = await axios.post(
+            url,
+            null,
+            {
+                headers: {...libreLinkUpHttpHeaders, Authorization: "Bearer " + stepToken},
+                withCredentials: true,
+                httpAgent: cookieAgent,
+                httpsAgent: stealthHttpsAgent
+            });
+        // The response interceptor resolves failed requests with the error instead of rejecting.
+        return !(response instanceof Error) && response?.status >= 200 && response?.status < 300;
+    } catch (error)
+    {
+        return false;
+    }
+}
+
 export async function login(): Promise<AuthTicket | null>
 {
     config = readConfig()
@@ -154,18 +184,56 @@ export async function login(): Promise<AuthTicket | null>
     try
     {
         const url = "https://" + LIBRE_LINK_UP_URL + "/llu/auth/login"
-        const response: { data: LoginResponse } = await axios.post(
-            url,
+        let response: { data: LoginResponse };
+        let acceptedSteps = 0;
+        // eslint-disable-next-line no-constant-condition
+        while (true)
+        {
+            response = await axios.post(
+                url,
+                {
+                    email: config.linkUpUsername,
+                    password: config.linkUpPassword,
+                },
+                {
+                    headers: libreLinkUpHttpHeaders,
+                    withCredentials: true, // Enable automatic cookie handling
+                    httpAgent: cookieAgent,
+                    httpsAgent: stealthHttpsAgent
+                });
+
+            // Status 4: the account holder has to complete a step first, usually re-accepting the terms of use (tou)
+            // or the privacy policy (pp). The LibreLinkUp app does not always show this step.
+            if (response.data?.status !== 4)
             {
-                email: config.linkUpUsername,
-                password: config.linkUpPassword,
-            },
+                break;
+            }
+            const stepType = response.data.data?.step?.type;
+            const stepToken = response.data.data?.authTicket?.token;
+            const acceptable = stepType !== undefined && ACCEPTABLE_LOGIN_STEPS.includes(stepType);
+            if (!acceptable || !stepToken)
             {
-                headers: libreLinkUpHttpHeaders,
-                withCredentials: true, // Enable automatic cookie handling
-                httpAgent: cookieAgent,
-                httpsAgent: stealthHttpsAgent
-            });
+                logger.error(`LibreLink Up - Additional action required for your account (${stepType ?? "unknown"}). Please log in to the LibreLink Up app and complete it.`);
+                return null;
+            }
+            if (!config.linkUpAcceptTerms)
+            {
+                logger.error(`LibreLink Up - Your account has to accept updated ${stepType === "tou" ? "terms of use" : "privacy policy"} (${stepType}). The LibreLink Up app may not show this. After reviewing and agreeing to the updated document, set LINK_UP_ACCEPT_TERMS=true to accept it and continue.`);
+                return null;
+            }
+            if (acceptedSteps >= MAX_ACCEPTED_LOGIN_STEPS)
+            {
+                logger.error("LibreLink Up - Too many terms of use / privacy policy steps during login.");
+                return null;
+            }
+            if (!await acceptLoginStep(stepType, stepToken))
+            {
+                logger.error(`LibreLink Up - Failed to accept step '${stepType}'.`);
+                return null;
+            }
+            logger.info(`LibreLink Up - Accepted step '${stepType}' (LINK_UP_ACCEPT_TERMS=true)`);
+            acceptedSteps += 1;
+        }
 
         try
         {
