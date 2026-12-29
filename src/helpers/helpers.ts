@@ -24,9 +24,8 @@ export function mapTrendArrow(libreTrendArrowRaw: number): Direction {
 
 export function getUtcDateFromString(timeStamp: string): Date
 {
-    const utcDate = new Date(timeStamp);
-    utcDate.setTime(utcDate.getTime() - utcDate.getTimezoneOffset() * 60 * 1000);
-    return utcDate;
+    // The timestamp is in UTC, but has no time zone. Parsing it as local time fails when daylight saving time starts.
+    return new Date(`${timeStamp} UTC`);
 }
 
 const sleep: (seconds?: number) => Promise<unknown> = (seconds = 0): Promise<unknown> => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
