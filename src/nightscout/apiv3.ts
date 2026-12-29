@@ -70,10 +70,14 @@ export class Client implements NightscoutAPI {
     if (resp.status !== 200) {
       throw Error(`Failed to get last entry: ${resp.statusText}`);
     }
-    if (!resp.data.result || resp.data.result.length === 0) {
+    if (!resp.data.result) {
       throw Error(
         `Last entry not found in response data: ${JSON.stringify(resp.data)}`
       );
+    }
+    // Nightscout has no entries yet
+    if (resp.data.result.length === 0) {
+      return null;
     }
     return resp.data.result.pop();
   }
